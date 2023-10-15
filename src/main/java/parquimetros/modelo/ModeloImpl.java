@@ -37,17 +37,26 @@ public class ModeloImpl implements Modelo {
 		/** TODO: ejecutar la consulta sql recibida como parámetro utilizando 
 		*         la propiedad conexion y devolver el resultado en un ResulSet
 		*/
-		/* 
+
 		try
 		{ 
-		 
+			//Creo el statement para realizar la consulta.
+		 	Statement stmt= conexion.createStatement();
+
+			//Cargo consulta en statement, obtengo su resultado
+			ResultSet resultadoConsulta= stmt.executeQuery(sql);
+
+			//Cierro el statement y retorno el resultado de realizar la consulta:
+			stmt.close();
+			return resultadoConsulta;
+
 		}
 		catch (SQLException ex){
 		   logger.error("SQLException: " + ex.getMessage());
 		   logger.error("SQLState: " + ex.getSQLState());
 		   logger.error("VendorError: " + ex.getErrorCode());
 		}
-		*/
+
 		return null;
 	}	
 	
@@ -56,15 +65,23 @@ public class ModeloImpl implements Modelo {
 	{  /** TODO: ejecutar la consulta de actualizacion sql recibida como 
  		*       parámetro utilizando la propiedad conexion 
 		*/  
-		/*
+
 		try
 		{ 	
+			//Creo statement para realizar la consulta
+			Statement stmt=conexion.createStatement();
+
+			//Con el statement y consulta recibida como parametro, obtengo resultado de consulta de actualizacion.
+			stmt.executeUpdate(sql);
+
+			//Una vez hecha la consulta cierro el statement y libero recursos.
+			stmt.close();
 		}
 		catch (SQLException ex) {
 			logger.error("SQLException: " + ex.getMessage());
 			logger.error("SQLState: " + ex.getSQLState());
 			logger.error("VendorError: " + ex.getErrorCode());
 		}
-		*/
+		
 	}	
 }
