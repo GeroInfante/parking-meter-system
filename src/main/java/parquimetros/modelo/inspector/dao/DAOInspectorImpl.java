@@ -35,17 +35,18 @@ public class DAOInspectorImpl implements DAOInspector {
 		 *      Importante: Para acceder a la B.D. utilice la propiedad this.conexion (de clase Connection) 
 		 *      que se inicializa en el constructor.      
 		 */
-		  
+		logger.info("Se verifica el inspector con legajo: "+legajo);
 		InspectorBean inspector;
+		//Realizo consulta Sql:
 		String sql="SELECT * FROM Inspectores WHERE legajo=? AND password=md5(?)";
-		PreparedStatement stmt =conexion.prepareStatement(sql);
+		PreparedStatement stmt =this.conexion.prepareStatement(sql);
 		stmt.setString(1, legajo);
 		stmt.setString(2, password);
 		ResultSet inspectorResultado= stmt.executeQuery();
 		inspector= null;
 		if(inspectorResultado.next())
-		{
-			logger.info("Hay inspector con "+inspectorResultado.getInt("dni"));
+		{//Si se encontro un inspector con legajo y password dados, se procede a crear respectivo bean.
+			logger.info("Hay inspector con legajo"+legajo);
 			inspector= new InspectorBeanImpl();
 			inspector.setLegajo(Integer.parseInt(legajo));
 			inspector.setDNI(inspectorResultado.getInt("dni"));
@@ -54,7 +55,7 @@ public class DAOInspectorImpl implements DAOInspector {
 			inspector.setPassword(inspectorResultado.getString("password"));
 		}else
 		{//Si no existe inspector con legajo y contrasena dada, se realiza una exeption:
-			throw new InspectorNoAutenticadoException("legajo o password erroneas.");
+			throw new InspectorNoAutenticadoException(Mensajes.getMessage("DAOInspectorImpl.autenticar.inspectorNoAutenticado"));
 		}	
 		return inspector;
 	}	
