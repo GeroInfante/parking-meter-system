@@ -1,6 +1,9 @@
 package parquimetros.modelo.inspector.dao;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,34 +35,28 @@ public class DAOInspectorImpl implements DAOInspector {
 		 *      Importante: Para acceder a la B.D. utilice la propiedad this.conexion (de clase Connection) 
 		 *      que se inicializa en el constructor.      
 		 */
-		 
-
-		//Datos estáticos de prueba. Quitar y reemplazar por código que recupera los datos reales.
-		//
-		// Diseño de datos de prueba: Los legajos que terminan en 
-		//  * 1 al 8 retorna exitosamente con el inspector encontrado.
-		//  * 9 produce una excepción de InspectorNoAutenticadoException
-		//  * 0 propaga la excepción recibida (produce una Exception)
- 		// 
+		  
 		InspectorBean inspector;
-		
-		int ultimo = Integer.parseInt(legajo.substring(legajo.length()-1));
-		
-		if (ultimo == 0) {
-			throw new Exception(Mensajes.getMessage("DAOInspectorImpl.autenticar.errorConexion"));
-		} else if (ultimo == 9) {
-			throw new InspectorNoAutenticadoException(Mensajes.getMessage("DAOInspectorImpl.autenticar.inspectorNoAutenticado"));			
-		} else {			
-			inspector = new InspectorBeanImpl();
+		String sql="SELECT * FROM Inspectores WHERE legajo=? AND password=md5(?)";
+		PreparedStatement stmt =conexion.prepareStatement(sql);
+		stmt.setString(1, legajo);
+		stmt.setString(2, password);
+		ResultSet inspectorResultado= stmt.executeQuery();
+		inspector= null;
+		if(inspectorResultado.next())
+		{
+			logger.info("Hay inspector con "+inspectorResultado.getInt("dni"));
+			inspector= new InspectorBeanImpl();
 			inspector.setLegajo(Integer.parseInt(legajo));
-			inspector.setApellido("Apellido"+legajo);
-			inspector.setNombre("Nombre"+legajo);
-			inspector.setDNI(legajo.hashCode() % 1000000);	
-			inspector.setPassword("45c48cce2e2d7fbdea1afc51c7c6ad26"); // md5(9);
-		}
-		
+			inspector.setDNI(inspectorResultado.getInt("dni"));
+			inspector.setNombre(inspectorResultado.getString("nombre"));
+			inspector.setApellido(inspectorResultado.getString("apellido"));
+			inspector.setPassword(inspectorResultado.getString("password"));
+		}else
+		{//Si no existe inspector con legajo y contrasena dada, se realiza una exeption:
+			throw new InspectorNoAutenticadoException("legajo o password erroneas.");
+		}	
 		return inspector;
-		// Fin datos estáticos de prueba.
 	}	
 
 
