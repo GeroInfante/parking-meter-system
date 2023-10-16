@@ -27,3 +27,7 @@ local.properties
 ## Docker
 ##############################
 docker/data/
+##############################
+## VSCode
+##############################
+.vscode/settings.json
