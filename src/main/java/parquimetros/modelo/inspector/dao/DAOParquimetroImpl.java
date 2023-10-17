@@ -1,6 +1,7 @@
 package parquimetros.modelo.inspector.dao;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 //import java.sql.SQLException;
 import java.sql.Statement;
@@ -35,9 +36,10 @@ public class DAOParquimetroImpl implements DAOParquimetro {
 		 */		
 		UbicacionBean ubicacion=null;//Ubicacion a retornar.
 		//Realiza consulta SQL:
-		String sql="SELECT calle, altura, tarifa FROM (Parquimetros NATURAL JOIN Ubicaciones) WHERE id_parq="+parquimetro.getId();
-		Statement stmt= this.conexion.createStatement();
-		ResultSet ubicacionResultado= stmt.executeQuery(sql);
+		String sql="SELECT calle, altura, tarifa FROM (Parquimetros NATURAL JOIN Ubicaciones) WHERE id_parq=?";
+		PreparedStatement stmt=this.conexion.prepareStatement(sql);
+		stmt.setInt(1, parquimetro.getId());
+		ResultSet ubicacionResultado= stmt.executeQuery();
 		if(ubicacionResultado.next())
 		{//Si se encontro una ubicacion con el parquimetro dado, se crea el bean a retornar:
 			ubicacion = new UbicacionBeanImpl();
@@ -45,11 +47,6 @@ public class DAOParquimetroImpl implements DAOParquimetro {
 			ubicacion.setAltura(ubicacionResultado.getInt("altura"));
 			ubicacion.setTarifa(ubicacionResultado.getDouble("tarifa"));
 		}
-		/*
-		//Datos estáticos de prueba. Quitar y reemplazar por código que recupera los datos reales.
-		UbicacionBean ubicacion = DAOParquimetrosDatosPrueba.obtenerUbicacion(parquimetro.getId());
-		//Fin datos de prueba 
-		 */
 		return ubicacion;
 		
 	}

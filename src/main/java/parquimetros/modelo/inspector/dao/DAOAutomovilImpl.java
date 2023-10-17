@@ -1,6 +1,7 @@
 package parquimetros.modelo.inspector.dao;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 
@@ -32,9 +33,10 @@ public class DAOAutomovilImpl implements DAOAutomovil {
 		*/
 		logger.info("Se verifica automovil con patente: "+patente);
 		//Realizo consulta Sql:
-		String sql="SELECT * FROM Automoviles WHERE patente='"+patente+"'";
-		Statement stmt= this.conexion.createStatement();
-		ResultSet resultadoAutomovil= stmt.executeQuery(sql);
+		String sql="SELECT * FROM Automoviles WHERE patente=?";
+		PreparedStatement stmt= this.conexion.prepareStatement(sql);
+		stmt.setString(1, patente);
+		ResultSet resultadoAutomovil= stmt.executeQuery();
 		if(resultadoAutomovil.next()){	
 			logger.info(patente+" verificada");
 		}else
