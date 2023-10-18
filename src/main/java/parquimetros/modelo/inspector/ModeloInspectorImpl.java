@@ -291,7 +291,7 @@ public class ModeloInspectorImpl extends ModeloImpl implements ModeloInspector {
 		PreparedStatement stmtCargaMultas;// PreparedStatement que uso para cargar las multas por cada patente no registrada
 		PreparedStatement stmtEstacionados;//PreparedStatement usados para obtener los estacionamientos.
 		ResultSet rsEstacionado;//Resultado de estacionados.
-		PreparedStatement stmtMulta;//PreparedStatement para obtener multa recien creada.
+		Statement stmtMulta;//Statement para obtener el ID de multa recien creada.
 		ResultSet multaResultante;
 		/** 
 		 * TODO Primero verificar si el inspector puede realizar una multa en esa ubicacion el dia y hora actual 
@@ -355,20 +355,12 @@ public class ModeloInspectorImpl extends ModeloImpl implements ModeloInspector {
 					String altura= Integer.toString(ubicacion.getAltura());//Altura de calle de la ubicacion necesaria para el DTO.
 					
 					//Obtengo id de la multa recien creada:
-					sql="select * from multa WHERE fecha=? AND patente=? AND hora=? AND id_asociado_con=?";
-					stmtMulta=this.conexion.prepareStatement(sql);
-					stmtMulta.setString(1, diaMulta);
-					stmtMulta.setString(2, patente);
-					stmtMulta.setString(3, horaMulta);
-					stmtMulta.setString(4, id_asociado_con);
-					
-					logger.info(stmtMulta.toString());
-
-					multaResultante= stmtMulta.executeQuery();
+					sql="select LAST_INSERT_ID()";
+					stmtMulta=this.conexion.createStatement();
+					multaResultante= stmtMulta.executeQuery(sql);
 					logger.info("Realizan");
-
-					multaResultante.next();//Obtengo multa recien creada.
-					String numeroMulta=Integer.toString( multaResultante.getInt("numero"));
+					multaResultante.next();//Obtengo id de multa recien creada.
+					String numeroMulta=Integer.toString( multaResultante.getInt("LAST_INSERT_ID()"));
 					MultaPatenteDTO multa= new MultaPatenteDTOImpl(numeroMulta, patente, ubicacion.getCalle(), altura, diaMulta, horaMulta, id_asociado_con);
 					multas.add(multa);
 				}//Si esta en la lista de estacionados, entonces NO se realiza nada.
