@@ -3,18 +3,13 @@ package parquimetros.modelo.inspector.dao;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-//import java.sql.SQLException;
-import java.sql.Statement;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import parquimetros.modelo.beans.InspectorBean;
-import parquimetros.modelo.beans.InspectorBeanImpl;
 import parquimetros.modelo.beans.ParquimetroBean;
 import parquimetros.modelo.beans.UbicacionBean;
 import parquimetros.modelo.beans.UbicacionBeanImpl;
-import parquimetros.modelo.inspector.dao.datosprueba.DAOParquimetrosDatosPrueba;
 
 public class DAOParquimetroImpl implements DAOParquimetro {
 
@@ -42,6 +37,7 @@ public class DAOParquimetroImpl implements DAOParquimetro {
 		ResultSet ubicacionResultado= stmt.executeQuery();
 		if(ubicacionResultado.next())
 		{//Si se encontro una ubicacion con el parquimetro dado, se crea el bean a retornar:
+			logger.info("Se encontro una ubicacion para el parquimetro dado.");
 			ubicacion = new UbicacionBeanImpl();
 			ubicacion.setCalle(ubicacionResultado.getString("calle"));
 			ubicacion.setAltura(ubicacionResultado.getInt("altura"));

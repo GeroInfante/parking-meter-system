@@ -41,7 +41,7 @@ public class ModeloImpl implements Modelo {
 		try
 		{ 
 			//Creo el statement para realizar la consulta.
-		 	Statement stmt= conexion.createStatement();
+		 	Statement stmt= this.conexion.createStatement();
 
 			//Cargo consulta en statement, obtengo su resultado
 			ResultSet resultadoConsulta= stmt.executeQuery(sql);
@@ -69,7 +69,7 @@ public class ModeloImpl implements Modelo {
 		try
 		{ 	
 			//Creo statement para realizar la consulta
-			Statement stmt=conexion.createStatement();
+			Statement stmt=this.conexion.createStatement();
 
 			//Con el statement y consulta recibida como parametro, obtengo resultado de consulta de actualizacion.
 			stmt.executeUpdate(sql);
