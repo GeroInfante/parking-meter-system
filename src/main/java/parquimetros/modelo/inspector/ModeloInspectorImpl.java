@@ -412,6 +412,7 @@ public class ModeloInspectorImpl extends ModeloImpl implements ModeloInspector {
 					multaResultante.next();//Obtengo id de multa recien creada.
 					String numeroMulta=Integer.toString( multaResultante.getInt("LAST_INSERT_ID()"));
 
+					diaMulta= Fechas.convertirDateAString(date);//De esta manera en la vista la fecha se ve bien, y en Base de datos esta cargado de la manera nativa del servidor.
 					MultaPatenteDTO multa= new MultaPatenteDTOImpl(numeroMulta, patente, ubicacion.getCalle(), altura, diaMulta, horaMulta, id_asociado_con);
 					multas.add(multa);
 				}//Si esta en la lista de estacionados, entonces NO se realiza nada.
