@@ -85,7 +85,7 @@ public class ModeloInspectorImpl extends ModeloImpl implements ModeloInspector {
 			ubicacion.setCalle(tablaUbicaciones.getString("calle"));
 			ubicacion.setAltura(tablaUbicaciones.getInt("altura"));
 			ubicacion.setTarifa(tablaUbicaciones.getDouble("tarifa"));
-			//Agrego la ubicacion a la tabla de ubicaciones a retornar.
+			//Agrego la ubicacion a la lista de ubicaciones a retornar.
 			ubicaciones.add(ubicacion);
 		}
 		stmt.close();
@@ -164,7 +164,7 @@ public class ModeloInspectorImpl extends ModeloImpl implements ModeloInspector {
 		ResultSet rs= stmt.executeQuery();
 
 		boolean habilitado=false;
-		while(rs.next() & !habilitado)//Ya que para mismo legajo, calle y alturas pueden existir varias tuplas, verificamos que alguna cumpla que este verificado el inspector para acceder.
+		while(rs.next() & !habilitado)//Ya que para mismo legajo, calle y alturas pueden existir varias tuplas, verificamos que alguna cumpla con que este verificado el inspector para acceder.
 		{
 			habilitado=chequearDiaTurno(rs);
 		}
@@ -240,13 +240,15 @@ public class ModeloInspectorImpl extends ModeloImpl implements ModeloInspector {
 	private boolean chequearDiaTurno(ResultSet rs) throws Exception
 	{
 		int dia=0;
-		int horaActual= horaActual();
-		int diaActual= obtenerNroDia(obtenerDia());
+		int horaActual= horaActual();//Obtengo hora actual del servidor.
+		int diaActual= obtenerNroDia(obtenerDia());//Obtengo el numero del dia actual del servidor(1 domingo,.., 7 sabado).
 
-		String turno=rs.getString("turno");
+		String turno=rs.getString("turno");//Turno asociado a la tupla de asociado_con, rs.
+
 		boolean diaHabilitado=false;
 		boolean turnoHabilitado=false;
-		String diaCargado= rs.getString("dia");
+		String diaCargado= rs.getString("dia");//Dia con letras (do, lu, ma, .., sa) asociado a la tupla de asociado_con, rs.
+
 		switch(diaCargado)//Doy formato a numero con el dia cargado en BD
 			{
 				case "do": dia=1; break;
@@ -303,15 +305,15 @@ public class ModeloInspectorImpl extends ModeloImpl implements ModeloInspector {
 		ResultSet hayEstacionado=stmt.executeQuery();
 		logger.info("stmt.execute");
 
-		String fechaEntrada;
-		String horaEntrada;
-		String estado;
+		String fechaEntrada;//Fecha de entrada al estacionamiento.
+		String horaEntrada;//Hora de entrada al estacionamiento.
+		String estado;// Estado del estacionamiento, si esta registrado o no.
 
 		if(hayEstacionado.next())
 		{//Si existe una tupla en base de datos, entonces hay un automovil con dicha patente en la ubicacion, se lo registra.
 			estado = EstacionamientoPatenteDTO.ESTADO_REGISTRADO; //Se guarda estado como registrado
-			fechaEntrada=Fechas.convertirDateAString(hayEstacionado.getDate("fecha_ent"));//Fecha de entrada al estacionamiento 
-			horaEntrada=hayEstacionado.getTime("hora_ent").toString();//Hora de entrada al estacionamiento.
+			fechaEntrada=Fechas.convertirDateAString(hayEstacionado.getDate("fecha_ent"));//Fecha de entrada al estacionamiento almacenada en BD.
+			horaEntrada=hayEstacionado.getTime("hora_ent").toString();//Hora de entrada al estacionamiento almacenada en BD.
 			logger.info("Hora: "+ horaEntrada+" fecha: "+fechaEntrada+" estado: "+estado);
 
 		}else
@@ -383,8 +385,8 @@ public class ModeloInspectorImpl extends ModeloImpl implements ModeloInspector {
 				{//Si no esta en la lista de estacionados, se procede a realizar una multa:
 					logger.info("Patente: "+patente);
 					//Se obtiene la fecha, hora actual y id_asociado_con para ingresar datos a DB.
-					Date date = new Date(obtenerDiaTiempo().getTime());//Creo Objeto Date con tiempoy dia obtenido en base de datos para luego obtener su string con clase Fechas.
-					logger.info("diaTiempo: "+obtenerDiaTiempo().toString());
+					Date date = new Date(obtenerDiaTiempo().getTime());//Creo Objeto Date con tiempo y dia obtenido en base de datos, para luego obtener su string con clase Fechas.
+
 					String diaMulta= Fechas.convertirDateAStringDB(date);
 					String horaMulta=Fechas.convertirDateAHoraString(date);
 					String id_asociado_con= Integer.toString(rs.getInt("id_asociado_con"));
@@ -406,8 +408,6 @@ public class ModeloInspectorImpl extends ModeloImpl implements ModeloInspector {
 					sql="select LAST_INSERT_ID()";
 					stmtMulta=this.conexion.createStatement();
 					multaResultante= stmtMulta.executeQuery(sql);
-
-					logger.info("Realizan");
 
 					multaResultante.next();//Obtengo id de multa recien creada.
 					String numeroMulta=Integer.toString( multaResultante.getInt("LAST_INSERT_ID()"));
