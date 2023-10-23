@@ -261,7 +261,7 @@ public class ModeloInspectorImpl extends ModeloImpl implements ModeloInspector {
 			} 
 
 		diaHabilitado= dia == diaActual; 
-		if ((turno.equals("m") & horaActual>=8 & horaActual<14 ) || (turno.equals("t") & horaActual>=14 & horaActual<=20 )) turnoHabilitado=true;
+		if ((turno.equals("m") & horaActual>=8 & horaActual<14 ) || (turno.equals("t") & horaActual>=14 & horaActual<20 )) turnoHabilitado=true;
 		return (diaHabilitado && turnoHabilitado);
 	}
 
