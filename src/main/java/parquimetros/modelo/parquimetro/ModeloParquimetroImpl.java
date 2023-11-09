@@ -1,5 +1,7 @@
 package parquimetros.modelo.parquimetro;
 
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -7,8 +9,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import parquimetros.modelo.ModeloImpl;
+import parquimetros.modelo.beans.AutomovilBean;
+import parquimetros.modelo.beans.AutomovilBeanImpl;
+import parquimetros.modelo.beans.ConductorBean;
+import parquimetros.modelo.beans.ConductorBeanImpl;
 import parquimetros.modelo.beans.ParquimetroBean;
 import parquimetros.modelo.beans.TarjetaBean;
+import parquimetros.modelo.beans.TarjetaBeanImpl;
+import parquimetros.modelo.beans.TipoTarjetaBean;
+import parquimetros.modelo.beans.TipoTarjetaBeanImpl;
 import parquimetros.modelo.beans.UbicacionBean;
 import parquimetros.modelo.inspector.dao.datosprueba.DAOParquimetrosDatosPrueba;
 import parquimetros.modelo.inspector.dao.datosprueba.DAOUbicacionesDatosPrueba;
@@ -36,7 +45,64 @@ public class ModeloParquimetroImpl extends ModeloImpl implements ModeloParquimet
 		 *      que se hereda al extender la clase ModeloImpl. 
 		 */
 		ArrayList<TarjetaBean> tarjetas = new ArrayList<TarjetaBean>();
+		
+		//Realizo la consulta:
+		String sql="SELECT id_tarjeta, saldo, tipo, descuento, patente, marca, modelo, color, nombre, apellido FROM Tarjetas NATURAL JOIN Tipos_tarjeta NATURAL JOIN AUtomoviles NATURAL JOIN Conductores";
+		Statement stmt= this.conexion.createStatement();
+		logger.info("no paso");
+		ResultSet tablaTarjetas= stmt.executeQuery(sql);
+		//Varibles utilizadas para crear beans:
+		String tipo, patente, marca, modelo, color, apellido, nombre;
+		double descuento, saldo;
+		int idTarjeta;
 
+		while(tablaTarjetas.next())
+		{//Para cada una de las tarjetas recuperadas se crea respectivo bean y se agrega a la lista de TarjetasBean:
+			//Asigno valores obtenidos de tabla para cada una de las variables:
+			idTarjeta= tablaTarjetas.getInt("id_tarjeta");
+			saldo=tablaTarjetas.getDouble("saldo");
+
+			tipo= tablaTarjetas.getString("tipo");
+			descuento=tablaTarjetas.getDouble("descuento");
+
+			patente=tablaTarjetas.getString("patente");
+			marca=tablaTarjetas.getString("marca");
+			modelo=tablaTarjetas.getString("modelo");
+			color=tablaTarjetas.getString("color");
+
+			nombre=tablaTarjetas.getString("nombre");
+			apellido=tablaTarjetas.getString("apellido");
+
+			//Creo bean de Tipos_tarjeta:
+			TipoTarjetaBean tipoBean= new TipoTarjetaBeanImpl();
+			tipoBean.setDescuento(descuento);
+			tipoBean.setTipo(tipo);
+
+			//Creo bean de Conductor con solo nombre y apellido.
+			ConductorBean conductor= new ConductorBeanImpl();
+			conductor.setNombre(nombre);
+			conductor.setApellido(apellido);
+			
+			//Creo bean de Automovil:
+			AutomovilBean automovil= new AutomovilBeanImpl();
+			automovil.setPatente(patente);
+			automovil.setMarca(marca);
+			automovil.setModelo(modelo);
+			automovil.setColor(color);
+			automovil.setConductor(conductor);
+
+			//Creo la tarjeta:
+			TarjetaBean tarjeta= new TarjetaBeanImpl();
+			tarjeta.setId(idTarjeta);
+			tarjeta.setSaldo(saldo);
+			tarjeta.setTipoTarjeta(tipoBean);
+			tarjeta.setAutomovil(automovil);
+			
+			//Agrego la tarjeta a la lista de tarjetas:
+			tarjetas.add(tarjeta);
+
+		}
+		/*
 		// Datos estáticos de prueba. Quitar y reemplazar por código que recupera las ubicaciones de la B.D. en una lista de UbicacionesBean		 
 		DAOTarjetasDatosPrueba.poblar();
 		
@@ -44,7 +110,7 @@ public class ModeloParquimetroImpl extends ModeloImpl implements ModeloParquimet
 			tarjetas.add(ubicacion);	
 		}
 		// Fin datos estáticos de prueba.
-	
+	 	*/
 		return tarjetas;
 	}
 	
