@@ -1,5 +1,6 @@
 package parquimetros.modelo.parquimetro;
 
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.time.LocalDateTime;
@@ -14,11 +15,13 @@ import parquimetros.modelo.beans.AutomovilBeanImpl;
 import parquimetros.modelo.beans.ConductorBean;
 import parquimetros.modelo.beans.ConductorBeanImpl;
 import parquimetros.modelo.beans.ParquimetroBean;
+import parquimetros.modelo.beans.ParquimetroBeanImpl;
 import parquimetros.modelo.beans.TarjetaBean;
 import parquimetros.modelo.beans.TarjetaBeanImpl;
 import parquimetros.modelo.beans.TipoTarjetaBean;
 import parquimetros.modelo.beans.TipoTarjetaBeanImpl;
 import parquimetros.modelo.beans.UbicacionBean;
+import parquimetros.modelo.beans.UbicacionBeanImpl;
 import parquimetros.modelo.inspector.dao.datosprueba.DAOParquimetrosDatosPrueba;
 import parquimetros.modelo.inspector.dao.datosprueba.DAOUbicacionesDatosPrueba;
 import parquimetros.modelo.parquimetro.dao.datosprueba.DAOTarjetasDatosPrueba;
@@ -134,14 +137,25 @@ public class ModeloParquimetroImpl extends ModeloImpl implements ModeloParquimet
 		 */
 		ArrayList<UbicacionBean> ubicaciones = new ArrayList<UbicacionBean>();
 
-		// Datos estáticos de prueba. Quitar y reemplazar por código que recupera las ubicaciones de la B.D. en una lista de UbicacionesBean		 
-		DAOUbicacionesDatosPrueba.poblar();
-		
-		for (UbicacionBean ubicacion : DAOUbicacionesDatosPrueba.datos.values()) {
-			ubicaciones.add(ubicacion);	
+		//Realizo consulta sql:
+		String sql="SELECT * FROM Ubicaciones";
+		Statement stmt= this.conexion.createStatement();
+		ResultSet tablaUbicaciones= stmt.executeQuery(sql);
+
+		UbicacionBean ubicacion=null;
+
+		//Agrego todas las tuplas de la tabla en la lista a retornar:
+		while(tablaUbicaciones.next())
+		{
+			//Creo el bean asociado a la ubiacacion en tabla.
+			ubicacion= new UbicacionBeanImpl();
+			ubicacion.setCalle(tablaUbicaciones.getString("calle"));
+			ubicacion.setAltura(tablaUbicaciones.getInt("altura"));
+			ubicacion.setTarifa(tablaUbicaciones.getDouble("tarifa"));
+			//Agrego la ubicacion a la lista de ubicaciones a retornar.
+			ubicaciones.add(ubicacion);
 		}
-		// Fin datos estáticos de prueba.
-	
+		stmt.close();
 		return ubicaciones;
 	}
 
@@ -157,16 +171,28 @@ public class ModeloParquimetroImpl extends ModeloImpl implements ModeloParquimet
 		 *      Importante: Para acceder a la B.D. utilice la propiedad this.conexion (de clase Connection) 
 		 *      que se hereda al extender la clase ModeloImpl. 
 		 */
+		ArrayList<ParquimetroBean> parquimetros = new ArrayList<ParquimetroBean>();//Lista con parquimetros en ubicacion dada.
 
-		ArrayList<ParquimetroBean> parquimetros = new ArrayList<ParquimetroBean>();
+		//Realizo la consulta en SQL:
+		String sql="SELECT * FROM Parquimetros WHERE calle=? AND altura=?";		
+		PreparedStatement stmt= this.conexion.prepareStatement(sql);
+		stmt.setString(1, ubicacion.getCalle());
+		stmt.setInt(2, ubicacion.getAltura());
+		ResultSet parquimetrosEnUbicacion= stmt.executeQuery();
 
-		// datos de prueba
-		DAOParquimetrosDatosPrueba.poblar(ubicacion);
-		
-		for (ParquimetroBean parquimetro : DAOParquimetrosDatosPrueba.datos.values()) {
-			parquimetros.add(parquimetro);	
+		ParquimetroBean parquimetro=null;
+
+		while(parquimetrosEnUbicacion.next())
+		{
+			//Creo el bean respectivo al parquimetro recuperado en tabla de parquimetros asociados a la ubicacion pasada por parametro.
+			parquimetro= new ParquimetroBeanImpl();
+			parquimetro.setId(parquimetrosEnUbicacion.getInt("id_parq"));
+			parquimetro.setNumero(parquimetrosEnUbicacion.getInt("numero"));
+			parquimetro.setUbicacion(ubicacion);
+
+			parquimetros.add(parquimetro);//Agrego parquimetro a lista de parquimetros en ubicacion dada.
+
 		}
-		// Fin datos estáticos de prueba.
 	
 		return parquimetros;
 	}
