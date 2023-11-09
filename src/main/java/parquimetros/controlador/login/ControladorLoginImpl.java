@@ -123,10 +123,12 @@ public class ControladorLoginImpl implements ControladorLogin {
 		UsuarioBean usuario = this.modelo.obtenerUsuario(PARQUIMETRO);
 
 		if (usuario != null) {
-			
 			logger.debug(Mensajes.getMessage("ControladorLoginImpl.ingresarComoParquimetro.usuarioNotNull"),usuario.getUsername(), usuario.getPassword());
 			
 			ModeloParquimetro modeloParquimetro = new ModeloParquimetroImpl();
+
+			modeloParquimetro.conectar(usuario.getUsername(), usuario.getPassword());
+
 			VentanaParquimetro ventanaParquimetro = new VentanaParquimetroImpl();
 
 			ControladorParquimetro controladorParquimetro = new ControladorParquimetroImpl(ventanaParquimetro, modeloParquimetro);
