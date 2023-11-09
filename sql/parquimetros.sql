@@ -277,3 +277,38 @@ GRANT
 	INSERT
 	ON parquimetros.Accede
 	TO 'inspector'@'%';
+
+#---Usuario parquimetro con privilegios para 
+# + Agregar tarjetas a la BD y actualizar saldo.
+# + Ingresar cada recarga a la base de datos
+CREATE USER 'parquimetro'@'%' IDENTIFIED BY 'parq';
+
+GRANT
+	SELECT
+	ON parquimetros.Automoviles
+	TO 'parquimetro'@'%';
+GRANT
+	SELECT
+	ON parquimetros.Tarjetas
+	TO 'parquimetro'@'%';
+
+GRANT
+	SELECT
+	ON parquimetros.Tipos_tarjeta
+	TO 'parquimetro'@'%';
+
+GRANT
+	SELECT
+	ON parquimetros.Conductores
+	TO 'parquimetro'@'%';
+
+GRANT 
+	SELECT 
+	ON parquimetros.Ubicaciones
+	TO 'parquimetro'@'%';
+
+GRANT
+	SELECT
+	ON parquimetros.Parquimetros
+	TO 'parquimetro'@'%';
+
