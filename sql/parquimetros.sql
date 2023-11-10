@@ -312,3 +312,31 @@ GRANT
 	ON parquimetros.Parquimetros
 	TO 'parquimetro'@'%';
 
+DELIMITER !
+CREATE PROCEDURE conectarse(
+	IN id_tarjeta INTEGER, 
+	IN id_parq INTEGER
+)
+BEGIN
+	DECLARE minDifDate FLOAT;
+	DECLARE minDifTime FLOAT;
+	DECLARE tiempo FLOAT;
+	DECLARE dateEntrada DATE;
+	DECLARE timeEntrada TIME;
+	DECLARE dateActual DATE;
+	DECLARE timeActual TIME;
+	START TRANSACTION;
+	#Verifica si existe o no un estacionamiento abierto con id_tarjeta y id_parq:
+	IF EXISTS( SELECT * FROM estacionamientos WHERE estacionamientos.id_tarjeta=id_tarjeta AND estacionamientos.id_parq=id_parq AND fecha_sal IS NULL AND hora_sal IS NULL ) THEN
+		SELECT 'tiene open' as result;
+	ELSE
+		SELECT 'tiene close' as result;
+	END IF;
+	COMMIT;
+END !
+DELIMITER ;
+
+GRANT 
+	EXECUTE 
+	ON PROCEDURE conectarse 
+	TO 'parquimetro'@'%';
