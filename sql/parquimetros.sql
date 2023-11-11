@@ -374,16 +374,14 @@ BEGIN
 			UPDATE Tarjetas SET saldo=saldoNuevo WHERE tarjetas.id_Tarjeta=id_Tarjeta;
 			UPDATE estacionamientos SET fecha_sal= dateActual, hora_sal= timeActual WHERE estacionamientos.id_tarjeta=id_tarjeta AND estacionamientos.id_parq=id_parq AND fecha_sal IS NULL AND hora_sal IS NULL;
 
-			SELECT 'apertura' AS operacion, tiempo, saldoNuevo AS Saldo, dateEntrada AS fecha_Entrada, timeEntrada AS hora_Entrada, dateActual AS fecha_Salida, timeActual AS hora_Salida;
+			SELECT 'apertura' AS operacion, tiempo, saldoNuevo AS saldo, dateEntrada AS fecha_Entrada, timeEntrada AS hora_Entrada, dateActual AS fecha_Salida, timeActual AS hora_Salida;
 		ELSE # SI no tiene estacionamiento abierto:
-			SELECT id_tarjeta, id_parq;
 			#Verifica que el saldo sea mayor a 0 para poder abrir un estacionamiento:
 			IF saldoActual > 0
 			THEN
 				INSERT INTO Estacionamientos VALUES(id_tarjeta, id_parq, dateActual, timeActual, NULL, NULL); #Saldo es mayor que 0 por ende abre estacionamiento.
 				
 				#calculo tiempo que tiene disponible:
-				SELECT saldoActual, tarifaTarjeta, descuentoTarjeta;
 				set tiempo = saldoActual / (tarifaTarjeta * (1 - descuentoTarjeta));
 
 				#Muestra tabla por consola de exito al abrir estacionamiento:
@@ -391,12 +389,17 @@ BEGIN
 
 			ELSE #El saldo actual es menor o igual a cero por lo cual no se puede abrir un estacionamiento:
 				#Muestra tabla por consola de falla al realizar operacion de apertura; 
-				SELECT 'apertura' AS operacion, 'sin exito' AS resultado;
+				SELECT 'apertura' AS operacion, 'sin exito' AS resultado,  '1' AS NUM_ERR;
 
 			END IF;
 		END IF;
 	ELSE # NO existen tarjeta ni/o el parquimetro indicado.
-		SELECT 'Tarjeta o parquimetro ingresados no existen' AS ERROR;
+		IF NOT EXISTS(SELECT * FROM Tarjetas WHERE Tarjetas.id_tarjeta=id_Tarjeta) THEN
+			SELECT 'ERROR: id_Tarjeta invalido' AS ERROR, '2' AS NUM_ERR;
+		END IF;
+		IF NOT EXISTS(SELECT * FROM Parquimetros WHERE Parquimetros.id_parq=id_parq) THEN
+			SELECT 'ERROR: id_Parq invalido' AS ERROR, '3' AS NUM_ERR;
+		END IF;
 	END IF;	
 COMMIT;
 END !
