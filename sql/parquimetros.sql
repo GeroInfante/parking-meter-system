@@ -394,12 +394,18 @@ BEGIN
 			END IF;
 		END IF;
 	ELSE # NO existen tarjeta ni/o el parquimetro indicado.
-		IF NOT EXISTS(SELECT * FROM Tarjetas WHERE Tarjetas.id_tarjeta=id_Tarjeta) THEN
-			SELECT 'ERROR: id_Tarjeta invalido' AS ERROR, '2' AS NUM_ERR;
+		IF NOT EXISTS(SELECT * FROM Tarjetas WHERE Tarjetas.id_tarjeta=id_Tarjeta) AND NOT EXISTS(SELECT * FROM Parquimetros WHERE Parquimetros.id_parq=id_parq) THEN
+			SELECT 'ERROR: id_Tarjeta y id_parq invalidos' AS ERROR, '4' AS NUM_ERR;
+		ELSE
+			IF NOT EXISTS(SELECT * FROM Tarjetas WHERE Tarjetas.id_tarjeta=id_Tarjeta) THEN
+				SELECT 'ERROR: id_Tarjeta invalido' AS ERROR, '2' AS NUM_ERR;
+			END IF;
+
+			IF NOT EXISTS(SELECT * FROM Parquimetros WHERE Parquimetros.id_parq=id_parq) THEN
+				SELECT 'ERROR: id_Parq invalido' AS ERROR, '3' AS NUM_ERR;
+			END IF;
 		END IF;
-		IF NOT EXISTS(SELECT * FROM Parquimetros WHERE Parquimetros.id_parq=id_parq) THEN
-			SELECT 'ERROR: id_Parq invalido' AS ERROR, '3' AS NUM_ERR;
-		END IF;
+
 	END IF;	
 COMMIT;
 END !
