@@ -31,3 +31,5 @@ docker/data/
 ## VSCode
 ##############################
 .vscode/settings.json
+sql/borrar.sql
+sql/datos.sql

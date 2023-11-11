@@ -318,21 +318,87 @@ CREATE PROCEDURE conectarse(
 	IN id_parq INTEGER
 )
 BEGIN
-	DECLARE minDifDate FLOAT;
-	DECLARE minDifTime FLOAT;
+	DECLARE minuteDifDate FLOAT;
+	DECLARE minuteDifTime FLOAT;
 	DECLARE tiempo FLOAT;
 	DECLARE dateEntrada DATE;
 	DECLARE timeEntrada TIME;
 	DECLARE dateActual DATE;
 	DECLARE timeActual TIME;
+	DECLARE saldoActual Decimal(5,2);
+	DECLARE saldoNuevo FLOAT;
+	DECLARE tarifaTarjeta Decimal(5,2) UNSIGNED;
+	DECLARE descuentoTarjeta Decimal(3,2) UNSIGNED;
+	
+	DECLARE EXIT HANDLER FOR SQLEXCEPTION
+		BEGIN # Si se produce una SQLEXCEPTION, se retrocede la transacción con ROLLBACK
+			SELECT 'SQLEXCEPTION!, transacción abortada' AS resultado;
+			ROLLBACK;
+		END;
+
 	START TRANSACTION;
+	SELECT CURDATE() INTO dateActual;
+	SELECT CURRENT_TIME() INTO timeActual;
 	#Verifica si existe o no un estacionamiento abierto con id_tarjeta y id_parq:
-	IF EXISTS( SELECT * FROM estacionamientos WHERE estacionamientos.id_tarjeta=id_tarjeta AND estacionamientos.id_parq=id_parq AND fecha_sal IS NULL AND hora_sal IS NULL ) THEN
-		SELECT 'tiene open' as result;
-	ELSE
-		SELECT 'tiene close' as result;
-	END IF;
-	COMMIT;
+
+	IF EXISTS(SELECT * FROM Tarjetas WHERE Tarjetas.id_tarjeta= id_tarjeta) AND EXISTS(SELECT * FROM Parquimetros WHERE Parquimetros.id_parq= id_parq)
+	THEN
+		#Obtengo saldo de tarjeta;
+		SELECT saldo INTO saldoActual FROM Tarjetas WHERE Tarjetas.id_tarjeta = id_tarjeta; 
+
+		#obtengo tarifa del parquimetro:
+		SELECT tarifa INTO tarifaTarjeta FROM Parquimetros NATURAL JOIN Ubicaciones WHERE Parquimetros.id_parq= id_parq;
+
+		#Obtengo el descuento asociado a la tarjeta:
+		SELECT descuento INTO descuentoTarjeta FROM tarjetas NATURAL JOIN tipos_tarjeta WHERE tarjetas.id_tarjeta= id_tarjeta;
+
+		IF EXISTS( SELECT * FROM estacionamientos WHERE estacionamientos.id_tarjeta=id_tarjeta AND estacionamientos.id_parq=id_parq AND fecha_sal IS NULL AND hora_sal IS NULL ) 
+		THEN
+			#Bloqueo para que ninguna otra transaccion pueda utilizar la tupla:
+			SELECT fecha_ent, hora_ent INTO dateEntrada, timeEntrada FROM estacionamientos WHERE estacionamientos.id_tarjeta=id_tarjeta AND estacionamientos.id_parq=id_parq AND fecha_sal IS NULL AND hora_sal IS NULL FOR UPDATE;
+
+			#Bloaquo saldo de tarjeta:
+			SELECT saldo INTO saldoActual FROM Tarjetas WHERE Tarjetas.id_tarjeta = id_tarjeta FOR UPDATE ; 
+
+
+			#Calculo tiempo que estuvo estacionado:
+			SELECT CAST(DATEDIFF(dateActual, dateEntrada) AS FLOAT) * 1440 INTO minuteDifDate;
+			SELECT CAST(TIME_TO_SEC(TIMEDIFF(timeActual, timeEntrada)) AS FLOAT) / 60 INTO minuteDifTime;
+			SET tiempo = minuteDifDate + minuteDifTime;
+
+			#Calculo nuevo saldo:
+			SET saldoNuevo = saldoActual - (tiempo * tarifaTarjeta * ( 1- descuentoTarjeta));
+
+
+			#actualizo saldo de tarjeta y horario, fecha de salida del estacionamiento.
+			UPDATE Tarjetas SET saldo=saldoNuevo WHERE tarjetas.id_Tarjeta=id_Tarjeta;
+			UPDATE estacionamientos SET fecha_sal= dateActual, hora_sal= timeActual WHERE estacionamientos.id_tarjeta=id_tarjeta AND estacionamientos.id_parq=id_parq AND fecha_sal IS NULL AND hora_sal IS NULL;
+
+			SELECT 'apertura' AS operacion, tiempo, saldoNuevo AS Saldo, dateEntrada AS fecha_Entrada, timeEntrada AS hora_Entrada, dateActual AS fecha_Salida, timeActual AS hora_Salida;
+		ELSE # SI no tiene estacionamiento abierto:
+			SELECT id_tarjeta, id_parq;
+			#Verifica que el saldo sea mayor a 0 para poder abrir un estacionamiento:
+			IF saldoActual > 0
+			THEN
+				INSERT INTO Estacionamientos VALUES(id_tarjeta, id_parq, dateActual, timeActual, NULL, NULL); #Saldo es mayor que 0 por ende abre estacionamiento.
+				
+				#calculo tiempo que tiene disponible:
+				SELECT saldoActual, tarifaTarjeta, descuentoTarjeta;
+				set tiempo = saldoActual / (tarifaTarjeta * (1 - descuentoTarjeta));
+
+				#Muestra tabla por consola de exito al abrir estacionamiento:
+				SELECT 'apertura' AS operacion, 'exito' AS resultado, tiempo AS tiempo_Disponible; 
+
+			ELSE #El saldo actual es menor o igual a cero por lo cual no se puede abrir un estacionamiento:
+				#Muestra tabla por consola de falla al realizar operacion de apertura; 
+				SELECT 'apertura' AS operacion, 'sin exito' AS resultado;
+
+			END IF;
+		END IF;
+	ELSE # NO existen tarjeta ni/o el parquimetro indicado.
+		SELECT 'Tarjeta o parquimetro ingresados no existen' AS ERROR;
+	END IF;	
+COMMIT;
 END !
 DELIMITER ;
 
