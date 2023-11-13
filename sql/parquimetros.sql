@@ -330,9 +330,14 @@ BEGIN
 	DECLARE tarifaTarjeta Decimal(5,2) UNSIGNED;
 	DECLARE descuentoTarjeta Decimal(3,2) UNSIGNED;
 	
+	#Variables para error:
+	DECLARE codigo_SQL CHAR(5) DEFAULT '00000';
+	DECLARE codigo_MYSQL INT DEFAULT 0;
+	DECLARE mensaje_error TEXT;
 	DECLARE EXIT HANDLER FOR SQLEXCEPTION
 		BEGIN # Si se produce una SQLEXCEPTION, se retrocede la transacción con ROLLBACK
-			SELECT 'SQLEXCEPTION!, transacción abortada' AS resultado;
+			GET DIAGNOSTICS CONDITION 1 codigo_MYSQL= MYSQL_ERRNO,codigo_SQL= RETURNED_SQLSTATE,mensaje_error= MESSAGE_TEXT;
+			SELECT 'SQLEXCEPTION!, transacción abortada' AS resultado,codigo_MySQL, codigo_SQL, mensaje_error;
 			ROLLBACK;
 		END;
 
@@ -385,27 +390,24 @@ BEGIN
 				set tiempo = saldoActual / (tarifaTarjeta * (1 - descuentoTarjeta));
 
 				#Muestra tabla por consola de exito al abrir estacionamiento:
-				SELECT 'apertura' AS operacion, 'exito' AS resultado, tiempo AS tiempo_Disponible; 
+				SELECT 'apertura' AS operacion, 'exito' AS resultado, tiempo AS tiempo_Disponible, dateActual AS fecha_ent, timeActual AS hora_ent; 
 
 			ELSE #El saldo actual es menor o igual a cero por lo cual no se puede abrir un estacionamiento:
 				#Muestra tabla por consola de falla al realizar operacion de apertura; 
-				SELECT 'apertura' AS operacion, 'sin exito' AS resultado,  '1' AS NUM_ERR;
+				SELECT 'apertura' AS operacion, 'fallido' AS resultado;
 
 			END IF;
 		END IF;
 	ELSE # NO existen tarjeta ni/o el parquimetro indicado.
-		IF NOT EXISTS(SELECT * FROM Tarjetas WHERE Tarjetas.id_tarjeta=id_Tarjeta) AND NOT EXISTS(SELECT * FROM Parquimetros WHERE Parquimetros.id_parq=id_parq) THEN
-			SELECT 'ERROR: id_Tarjeta y id_parq invalidos' AS ERROR, '4' AS NUM_ERR;
-		ELSE
-			IF NOT EXISTS(SELECT * FROM Tarjetas WHERE Tarjetas.id_tarjeta=id_Tarjeta) THEN
-				SELECT 'ERROR: id_Tarjeta invalido' AS ERROR, '2' AS NUM_ERR;
-			END IF;
-
-			IF NOT EXISTS(SELECT * FROM Parquimetros WHERE Parquimetros.id_parq=id_parq) THEN
-				SELECT 'ERROR: id_Parq invalido' AS ERROR, '3' AS NUM_ERR;
-			END IF;
+		IF NOT EXISTS(SELECT * FROM Tarjetas WHERE Tarjetas.id_tarjeta=id_Tarjeta) THEN
+			SELECT 'ERROR: id_Tarjeta invalido' AS ERROR, '2' AS NUM_ERR;
 		END IF;
 
+		IF NOT EXISTS(SELECT * FROM Parquimetros WHERE Parquimetros.id_parq=id_parq) THEN
+			SELECT 'ERROR: id_Parq invalido' AS ERROR, '3' AS NUM_ERR;
+		END IF;
+		
+		ROLLBACK;
 	END IF;	
 COMMIT;
 END !
