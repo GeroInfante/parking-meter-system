@@ -3,6 +3,7 @@ package parquimetros.modelo.parquimetro;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.sql.ResultSetMetaData;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -31,6 +32,7 @@ import parquimetros.modelo.parquimetro.dto.SalidaEstacionamientoDTOImpl;
 import parquimetros.modelo.parquimetro.exception.ParquimetroNoExisteException;
 import parquimetros.modelo.parquimetro.exception.SinSaldoSuficienteException;
 import parquimetros.modelo.parquimetro.exception.TarjetaNoExisteException;
+import parquimetros.utils.Fechas;
 import parquimetros.utils.Mensajes;
 
 public class ModeloParquimetroImpl extends ModeloImpl implements ModeloParquimetro {
@@ -52,7 +54,6 @@ public class ModeloParquimetroImpl extends ModeloImpl implements ModeloParquimet
 		//Realizo la consulta:
 		String sql="SELECT id_tarjeta, saldo, tipo, descuento, patente, marca, modelo, color, nombre, apellido FROM Tarjetas NATURAL JOIN Tipos_tarjeta NATURAL JOIN AUtomoviles NATURAL JOIN Conductores";
 		Statement stmt= this.conexion.createStatement();
-		logger.info("no paso");
 		ResultSet tablaTarjetas= stmt.executeQuery(sql);
 		//Varibles utilizadas para crear beans:
 		String tipo, patente, marca, modelo, color, apellido, nombre;
@@ -105,15 +106,6 @@ public class ModeloParquimetroImpl extends ModeloImpl implements ModeloParquimet
 			tarjetas.add(tarjeta);
 
 		}
-		/*
-		// Datos estáticos de prueba. Quitar y reemplazar por código que recupera las ubicaciones de la B.D. en una lista de UbicacionesBean		 
-		DAOTarjetasDatosPrueba.poblar();
-		
-		for (TarjetaBean ubicacion : DAOTarjetasDatosPrueba.datos.values()) {
-			tarjetas.add(ubicacion);	
-		}
-		// Fin datos estáticos de prueba.
-	 	*/
 		return tarjetas;
 	}
 	
@@ -212,51 +204,63 @@ public class ModeloParquimetroImpl extends ModeloImpl implements ModeloParquimet
 		 *       SinSaldoSuficienteException, ParquimetroNoExisteException, TarjetaNoExisteException     
 		 *  
 		 */
+		//-----------------------Codigo real------------------------
+		String sql= "CALL conectarse(?,?)";
+		PreparedStatement stmt= this.conexion.prepareStatement(sql);
+		stmt.setInt(1, tarjeta.getId());
+		stmt.setInt(2, parquimetro.getId());
+		ResultSet resultado= stmt.executeQuery();
 		
-		//Datos estáticos de prueba. Quitar y reemplazar por código que recupera los datos reales.
-		if ((tarjeta.getSaldo() < 0) && (tarjeta.getTipoTarjeta().getDescuento() < 1)) {  // tarjeta k1
-			throw new SinSaldoSuficienteException();
-		}
-		EstacionamientoDTO estacionamiento;
+		String tiempo;
+		String horaEntrada;
+		String fechaEntrada;
+		EstacionamientoDTO estacionamiento=null;
 
-		LocalDateTime currentDateTime = LocalDateTime.now();
-        // Definir formatos para la fecha y la hora
-        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy");
-        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
-
-        // Formatear la fecha y la hora como cadenas separadas
-        String fechaAhora = currentDateTime.format(dateFormatter);
-        String horaAhora = currentDateTime.format(timeFormatter);
-		
-		if (tarjeta.getId() == 2) { 		//EntradaEstacionamientoDTO(String tiempoDisponible, String fechaEntrada, String horaEntrada)			
-			estacionamiento = new EntradaEstacionamientoDTOImpl("01:40:00",
-																fechaAhora,
-																horaAhora);
-		} else if (tarjeta.getId() == 3) {  		//SalidaEstacionamientoDTO(String tiempoTranscurrido, String saldoTarjeta, String fechaEntrada,	String horaEntrada, String fechaSalida, String horaSalida)
-			
-			LocalDateTime antes = currentDateTime.minusMinutes(45); // hora actual menos 45 minutos
-			
-			estacionamiento = new SalidaEstacionamientoDTOImpl("00:45:00", // tiempoTranscurrido
-																"10.20", // saldoTarjeta
-																fechaAhora, // fechaEntrada
-																antes.format(timeFormatter), // horaEntrada
-																fechaAhora, // fechaSalida
-																horaAhora); // horaSalida
-		} else if (tarjeta.getId() == 4) { 
-
-			LocalDateTime antes = currentDateTime.minusMinutes(90); // hora actual menos 45 minutos
-			
-			estacionamiento = new SalidaEstacionamientoDTOImpl("01:30:00", // tiempoTranscurrido
-																"-85", // saldoTarjeta
-																fechaAhora, // fechaEntrada
-																antes.format(timeFormatter), // horaEntrada
-																fechaAhora, // fechaSalida
-																horaAhora); // horaSalida
-			
-		} else {
-			throw new Exception();
-		}
-	
+		if(resultado.next())
+		{//Si se obtuvo una tabla como resultado de la consulta:
+			//Ya que existen varios tipos de salida, obtengo el metadata del resultado:
+			ResultSetMetaData meta =  resultado.getMetaData();
+			int cantColumnas=meta.getColumnCount();//Seugn la cantidad de columnas, caracteriza lo que ocurrio como resultado del procedimiento:
+			switch (cantColumnas) {
+				case 2:// Con 2 columnas puede suceder fallo de tarjeta o de parquimetro por id incorrecto | apertura con saldo insuficiente:
+					if(meta.getColumnName(1).equals("ERROR"))//Si la primer columna de tabla se llama ERROR trata de id invalidos
+					{
+						int numError= resultado.getInt("NUM_ERR");
+						if(numError==2)//Trata de id_tarjeta invalido:
+							throw new TarjetaNoExisteException("Tarjeta no existe");
+						else
+							if(numError==3)//Trata de id_parquimetro invalido:
+								throw new ParquimetroNoExisteException("Parquimetro no existe");	
+					}else
+					{//Si no trata de la tabla correspondiente a error, trata de tabla correspondiente a intento de apertura con saldo insuficiente:
+						throw new SinSaldoSuficienteException("Saldo insuficiente para iniciar estacionamiento");			
+					}					
+					break;
+				case 5: //Con 5 columnas trata de una apertura de estacionamiento exitosa:
+					//Creo el DTO respectivo a una entrada al estacionamiento:
+					tiempo= resultado.getString("tiempo_Disponible");
+					fechaEntrada= Fechas.convertirDateAString(resultado.getDate("fecha_ent"));
+					horaEntrada= resultado.getTime("hora_ent").toString();
+					estacionamiento= new EntradaEstacionamientoDTOImpl(tiempo, fechaEntrada, horaEntrada);
+					break;
+				case 7: //Con 7 columnas trata de un cierre de estacionamiento:
+					//Creo el DTO respectivo a un cierre de estacionamiento.
+					tiempo= resultado.getString("tiempo");
+					fechaEntrada= Fechas.convertirDateAString(resultado.getDate("fecha_Entrada"));
+					horaEntrada= resultado.getTime("hora_Entrada").toString();
+					String fechaSalida= Fechas.convertirDateAString(resultado.getDate("fecha_Salida"));
+					String horaSalida= resultado.getTime("hora_Salida").toString();
+					String saldoTarjeta= resultado.getString("saldo");
+					estacionamiento= new SalidaEstacionamientoDTOImpl(tiempo, saldoTarjeta, fechaEntrada, horaEntrada, fechaSalida, horaSalida);
+					break;
+				
+				case 4: //Caso de error por SQL:
+					throw new Exception("Error en la ejecucion del procedimiento conectarse");
+			}
+		}else
+		{
+			throw new Exception("No se pudo ejecutar el procedimiento conectarse");
+		} 
 		return estacionamiento;
 		//Fin datos estáticos de prueba
 		
