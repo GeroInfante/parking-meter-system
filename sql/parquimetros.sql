@@ -344,40 +344,47 @@ BEGIN
 	START TRANSACTION;
 	SELECT CURDATE() INTO dateActual;
 	SELECT CURRENT_TIME() INTO timeActual;
-	#Verifica si existe o no un estacionamiento abierto con id_tarjeta y id_parq:
+	#Verifica si existe o no  id_tarjeta y id_parq en base de datos:
 
 	IF EXISTS(SELECT * FROM Tarjetas WHERE Tarjetas.id_tarjeta= id_tarjeta) AND EXISTS(SELECT * FROM Parquimetros WHERE Parquimetros.id_parq= id_parq)
 	THEN
 		#Obtengo saldo de tarjeta;
 		SELECT saldo INTO saldoActual FROM Tarjetas WHERE Tarjetas.id_tarjeta = id_tarjeta; 
 
-		#obtengo tarifa del parquimetro:
+		#obtengo tarifa del parquimetro:   =No va mas, tiene que ser luego de comprobar que tenga estacionamiento abierto, ya que de esta forma, la tarifa corresponde a donde le estan cobrando.
 		SELECT tarifa INTO tarifaTarjeta FROM Parquimetros NATURAL JOIN Ubicaciones WHERE Parquimetros.id_parq= id_parq;
 
 		#Obtengo el descuento asociado a la tarjeta:
 		SELECT descuento INTO descuentoTarjeta FROM tarjetas NATURAL JOIN tipos_tarjeta WHERE tarjetas.id_tarjeta= id_tarjeta;
+		
 
-		IF EXISTS( SELECT * FROM estacionamientos WHERE estacionamientos.id_tarjeta=id_tarjeta AND estacionamientos.id_parq=id_parq AND fecha_sal IS NULL AND hora_sal IS NULL ) 
+		#Agregar que no compare con el estacionamiento que le pasan por parametro ya que puede acceder por otro al que debe haber abierto.
+		IF EXISTS( SELECT * FROM estacionamientos WHERE estacionamientos.id_tarjeta=id_tarjeta AND fecha_sal IS NULL AND hora_sal IS NULL ) 
 		THEN
+			#Obtengo tarifa del parquimetro dentro del estacionamiento:
+			SELECT tarifa INTO tarifaTarjeta FROM estacionamientos NATURAL JOIN parquimetros NATURAL JOIN Ubicaciones WHERE estacionamientos.id_tarjeta=id_tarjeta AND fecha_sal IS NULL AND hora_sal IS NULL;
+
 			#Bloqueo para que ninguna otra transaccion pueda utilizar la tupla de respectivo estacionamiento a :
-			SELECT fecha_ent, hora_ent INTO dateEntrada, timeEntrada FROM estacionamientos WHERE estacionamientos.id_tarjeta=id_tarjeta AND estacionamientos.id_parq=id_parq AND fecha_sal IS NULL AND hora_sal IS NULL FOR UPDATE;
+			SELECT fecha_ent, hora_ent INTO dateEntrada, timeEntrada FROM estacionamientos WHERE estacionamientos.id_tarjeta=id_tarjeta AND fecha_sal IS NULL AND hora_sal IS NULL FOR UPDATE;
 
 			#Bloqueo saldo de tarjeta ya que luego se actualizara:
 			SELECT saldo INTO saldoActual FROM Tarjetas WHERE Tarjetas.id_tarjeta = id_tarjeta FOR UPDATE ; 
-
 
 			#Calculo tiempo que estuvo estacionado:
 			SELECT CAST(DATEDIFF(dateActual, dateEntrada) AS FLOAT) * 1440 INTO minuteDifDate;
 			SELECT CAST(TIME_TO_SEC(TIMEDIFF(timeActual, timeEntrada)) AS FLOAT) / 60 INTO minuteDifTime;
 			SET tiempo = minuteDifDate + minuteDifTime;
 
-			#Calculo nuevo saldo:
+			#Calculo nuevo saldo   :
 			SET saldoNuevo = saldoActual - (tiempo * tarifaTarjeta * ( 1- descuentoTarjeta));
-
+			#EN caso que el saldo nuevo sea menor a -999.99 no se podria ingresar a la base de datos, de ello se deja el menor saldo posible ingresable.
+			IF( saldoNuevo < -999.99) THEN 
+				SET saldoNuevo=-999.99;
+			END IF;
 
 			#actualizo saldo de tarjeta y horario, fecha de salida del estacionamiento.
 			UPDATE Tarjetas SET saldo=saldoNuevo WHERE tarjetas.id_Tarjeta=id_Tarjeta;
-			UPDATE estacionamientos SET fecha_sal= dateActual, hora_sal= timeActual WHERE estacionamientos.id_tarjeta=id_tarjeta AND estacionamientos.id_parq=id_parq AND fecha_sal IS NULL AND hora_sal IS NULL;
+			UPDATE estacionamientos SET fecha_sal= dateActual, hora_sal= timeActual WHERE estacionamientos.id_tarjeta=id_tarjeta AND fecha_sal IS NULL AND hora_sal IS NULL;
 
 			SELECT 'cierre' AS operacion, tiempo, saldoNuevo AS saldo, dateEntrada AS fecha_Entrada, timeEntrada AS hora_Entrada, dateActual AS fecha_Salida, timeActual AS hora_Salida;
 		ELSE # SI no tiene estacionamiento abierto:
