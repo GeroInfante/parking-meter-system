@@ -417,3 +417,16 @@ GRANT
 	EXECUTE 
 	ON PROCEDURE conectarse 
 	TO 'parquimetro'@'%';
+
+#Trigger para llevar traza de las recargas de tarjetas realizadas:
+#1->Activa cuando se actualiza el saldo de tarjeta (luego)
+#2->Guarda en tabla recargas la informacion: idTarjeta, fecha y hora actual, saldo ant y saldopost a recarga.
+
+DELIMITER !
+CREATE TRIGGER recargas_update
+AFTER UPDATE ON tarjetas
+FOR EACH ROW
+BEGIN
+	INSERT INTO recargas(id_tarjeta, fecha, hora, saldo_anterior, saldo_posterior) VALUES(OLD.id_tarjeta, CURDATE(), CURRENT_TIME(), OLD.saldo, NEW.saldo);
+END !
+DELIMITER ;
