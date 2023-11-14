@@ -351,17 +351,12 @@ BEGIN
 		#Obtengo saldo de tarjeta;
 		SELECT saldo INTO saldoActual FROM Tarjetas WHERE Tarjetas.id_tarjeta = id_tarjeta; 
 
-		#obtengo tarifa del parquimetro:   =No va mas, tiene que ser luego de comprobar que tenga estacionamiento abierto, ya que de esta forma, la tarifa corresponde a donde le estan cobrando.
-		SELECT tarifa INTO tarifaTarjeta FROM Parquimetros NATURAL JOIN Ubicaciones WHERE Parquimetros.id_parq= id_parq;
-
 		#Obtengo el descuento asociado a la tarjeta:
 		SELECT descuento INTO descuentoTarjeta FROM tarjetas NATURAL JOIN tipos_tarjeta WHERE tarjetas.id_tarjeta= id_tarjeta;
 		
-
-		#Agregar que no compare con el estacionamiento que le pasan por parametro ya que puede acceder por otro al que debe haber abierto.
 		IF EXISTS( SELECT * FROM estacionamientos WHERE estacionamientos.id_tarjeta=id_tarjeta AND fecha_sal IS NULL AND hora_sal IS NULL ) 
 		THEN
-			#Obtengo tarifa del parquimetro dentro del estacionamiento:
+			#Obtengo tarifa del parquimetro correspondiente a donde se registro el estacionamiento:
 			SELECT tarifa INTO tarifaTarjeta FROM estacionamientos NATURAL JOIN parquimetros NATURAL JOIN Ubicaciones WHERE estacionamientos.id_tarjeta=id_tarjeta AND fecha_sal IS NULL AND hora_sal IS NULL;
 
 			#Bloqueo para que ninguna otra transaccion pueda utilizar la tupla de respectivo estacionamiento a :
@@ -381,6 +376,8 @@ BEGIN
 			IF( saldoNuevo < -999.99) THEN 
 				SET saldoNuevo=-999.99;
 			END IF;
+			#En caso de que el float posea mas de 2 digitos decimales, los redondeo.
+			SET saldoNuevo=round(saldoNuevo, 2);
 
 			#actualizo saldo de tarjeta y horario, fecha de salida del estacionamiento.
 			UPDATE Tarjetas SET saldo=saldoNuevo WHERE tarjetas.id_Tarjeta=id_Tarjeta;
@@ -391,6 +388,9 @@ BEGIN
 			#Verifica que el saldo sea mayor a 0 para poder abrir un estacionamiento:
 			IF saldoActual > 0
 			THEN
+				#determino la tarifa del parquimetro con el cual se conecto:
+				SELECT tarifa INTO tarifaTarjeta FROM Parquimetros NATURAL JOIN Ubicaciones WHERE Parquimetros.id_parq= id_parq;
+
 				INSERT INTO Estacionamientos VALUES(id_tarjeta, id_parq, dateActual, timeActual, NULL, NULL); #Saldo es mayor que 0 por ende abre estacionamiento.
 				
 				#calculo tiempo que tiene disponible:
