@@ -359,10 +359,10 @@ BEGIN
 
 		IF EXISTS( SELECT * FROM estacionamientos WHERE estacionamientos.id_tarjeta=id_tarjeta AND estacionamientos.id_parq=id_parq AND fecha_sal IS NULL AND hora_sal IS NULL ) 
 		THEN
-			#Bloqueo para que ninguna otra transaccion pueda utilizar la tupla:
+			#Bloqueo para que ninguna otra transaccion pueda utilizar la tupla de respectivo estacionamiento a :
 			SELECT fecha_ent, hora_ent INTO dateEntrada, timeEntrada FROM estacionamientos WHERE estacionamientos.id_tarjeta=id_tarjeta AND estacionamientos.id_parq=id_parq AND fecha_sal IS NULL AND hora_sal IS NULL FOR UPDATE;
 
-			#Bloaquo saldo de tarjeta:
+			#Bloqueo saldo de tarjeta ya que luego se actualizara:
 			SELECT saldo INTO saldoActual FROM Tarjetas WHERE Tarjetas.id_tarjeta = id_tarjeta FOR UPDATE ; 
 
 
@@ -379,7 +379,7 @@ BEGIN
 			UPDATE Tarjetas SET saldo=saldoNuevo WHERE tarjetas.id_Tarjeta=id_Tarjeta;
 			UPDATE estacionamientos SET fecha_sal= dateActual, hora_sal= timeActual WHERE estacionamientos.id_tarjeta=id_tarjeta AND estacionamientos.id_parq=id_parq AND fecha_sal IS NULL AND hora_sal IS NULL;
 
-			SELECT 'apertura' AS operacion, tiempo, saldoNuevo AS saldo, dateEntrada AS fecha_Entrada, timeEntrada AS hora_Entrada, dateActual AS fecha_Salida, timeActual AS hora_Salida;
+			SELECT 'cierre' AS operacion, tiempo, saldoNuevo AS saldo, dateEntrada AS fecha_Entrada, timeEntrada AS hora_Entrada, dateActual AS fecha_Salida, timeActual AS hora_Salida;
 		ELSE # SI no tiene estacionamiento abierto:
 			#Verifica que el saldo sea mayor a 0 para poder abrir un estacionamiento:
 			IF saldoActual > 0
