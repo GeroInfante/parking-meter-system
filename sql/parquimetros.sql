@@ -283,6 +283,8 @@ GRANT
 # + Ingresar cada recarga a la base de datos
 CREATE USER 'parquimetro'@'%' IDENTIFIED BY 'parq';
 
+# Doy permiso de seleccionar sobre siguientes tablas para poder
+#  realizar las respectivas consultas en la elaboracion de los metodos recuperarTarjetas, recuperarUbicaciones y recuperarParquimetros.
 GRANT
 	SELECT
 	ON parquimetros.Automoviles
@@ -408,18 +410,19 @@ BEGIN
 	ELSE # NO existen tarjeta ni/o el parquimetro indicado.
 		IF NOT EXISTS(SELECT * FROM Tarjetas WHERE Tarjetas.id_tarjeta=id_Tarjeta) THEN
 			SELECT 'ERROR: id_Tarjeta invalido' AS ERROR, '2' AS NUM_ERR;
+			ROLLBACK;
+		ELSE
+			IF NOT EXISTS(SELECT * FROM Parquimetros WHERE Parquimetros.id_parq=id_parq) THEN
+				SELECT 'ERROR: id_Parq invalido' AS ERROR, '3' AS NUM_ERR;
+				ROLLBACK;
+			END IF;
 		END IF;
-
-		IF NOT EXISTS(SELECT * FROM Parquimetros WHERE Parquimetros.id_parq=id_parq) THEN
-			SELECT 'ERROR: id_Parq invalido' AS ERROR, '3' AS NUM_ERR;
-		END IF;
-		
-		ROLLBACK;
 	END IF;	
 COMMIT;
 END !
 DELIMITER ;
 
+#Doy permiso para que el usuario parquimetro pueda ejecutar el procedimiento "conectarse"
 GRANT 
 	EXECUTE 
 	ON PROCEDURE conectarse 
