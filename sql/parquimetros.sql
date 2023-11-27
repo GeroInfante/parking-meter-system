@@ -437,6 +437,8 @@ CREATE TRIGGER recargas_update
 AFTER UPDATE ON tarjetas
 FOR EACH ROW
 BEGIN
-	INSERT INTO recargas(id_tarjeta, fecha, hora, saldo_anterior, saldo_posterior) VALUES(OLD.id_tarjeta, CURDATE(), CURRENT_TIME(), OLD.saldo, NEW.saldo);
+	IF NEW.saldo > OLD.saldo THEN #Si el nuevo saldo es mayor al anterior se realizo una recarga, por ello agrega tupla en tabla de recargas.
+		INSERT INTO recargas(id_tarjeta, fecha, hora, saldo_anterior, saldo_posterior) VALUES(OLD.id_tarjeta, CURDATE(), CURRENT_TIME(), OLD.saldo, NEW.saldo);
+	END IF;
 END !
 DELIMITER ;
